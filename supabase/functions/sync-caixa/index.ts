@@ -37,6 +37,7 @@ const CORS_HEADERS = {
 };
 
 const CAIXA_BASE_URL = 'https://servicebus2.caixa.gov.br/portaldeloterias/api';
+const FALLBACK_API_BASE_URL = 'https://api.guidi.dev.br/loteria';
 const MAX_BACKFILL_PER_RUN = 10;
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -62,36 +63,64 @@ function constantTimeEquals(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function fetchCaixaContest(
-  lottery: LotteryType,
-  contestNumber?: number
-): Promise<CaixaApiResponse> {
-  const url = contestNumber
-    ? `${CAIXA_BASE_URL}/${lottery}/${contestNumber}`
-    : `${CAIXA_BASE_URL}/${lottery}`;
-
+async function fetchJsonWithTimeout(
+  url: string,
+  headers: Record<string, string>
+): Promise<{ ok: boolean; status: number; data?: CaixaApiResponse }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
-
   try {
     const res = await fetch(url, {
       method: 'GET',
       signal: controller.signal,
-      headers: {
-        Accept: 'application/json, text/plain, */*',
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      },
+      headers,
     });
-
     if (!res.ok) {
-      throw new Error(`Caixa retornou HTTP ${res.status} em ${url}`);
+      return { ok: false, status: res.status };
     }
-
-    return (await res.json()) as CaixaApiResponse;
+    const data = (await res.json()) as CaixaApiResponse;
+    return { ok: true, status: res.status, data };
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function fetchCaixaContest(
+  lottery: LotteryType,
+  contestNumber?: number
+): Promise<CaixaApiResponse> {
+  const caixaUrl = contestNumber
+    ? `${CAIXA_BASE_URL}/${lottery}/${contestNumber}`
+    : `${CAIXA_BASE_URL}/${lottery}`;
+
+  const caixaHeaders = {
+    Accept: 'application/json, text/plain, */*',
+    Origin: 'https://loterias.caixa.gov.br',
+    Referer: 'https://loterias.caixa.gov.br/',
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  };
+
+  const primary = await fetchJsonWithTimeout(caixaUrl, caixaHeaders);
+  if (primary.ok && primary.data) {
+    return primary.data;
+  }
+
+  // Fallback automático quando o WAF da Caixa bloqueia IP de datacenter (HTTP 403)
+  const fallbackUrl = contestNumber
+    ? `${FALLBACK_API_BASE_URL}/${lottery}/${contestNumber}`
+    : `${FALLBACK_API_BASE_URL}/${lottery}/ultimo`;
+
+  const fallback = await fetchJsonWithTimeout(fallbackUrl, {
+    Accept: 'application/json',
+  });
+  if (fallback.ok && fallback.data) {
+    return fallback.data;
+  }
+
+  throw new Error(
+    `Caixa retornou HTTP ${primary.status} e fallback retornou HTTP ${fallback.status}.`
+  );
 }
 
 function mapCaixaResponseToDraw(data: CaixaApiResponse) {

@@ -1,0 +1,19 @@
+# Dependências
+node_modules/
+
+# Build
+dist/
+dist-ssr/
+*.local
+
+# Variáveis de ambiente (NUNCA versionar credenciais)
+.env
+.env.local
+.env.*.local
+
+# Logs e editores
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --ios-bg: #f2f2f7;
+  --ios-surface: #ffffff;
+  --ios-surface-2: #f2f2f7;
+  --ios-surface-elevated: #ffffff;
+  --ios-glass: rgba(255, 255, 255, 0.78);
+  --ios-border: rgba(60, 60, 67, 0.12);
+  --ios-border-strong: rgba(60, 60, 67, 0.2);
+  --ios-label: #1c1c1e;
+  --ios-secondary: #636366;
+  --ios-tertiary: #8e8e93;
+  --ios-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+  --ios-shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.06), 0 16px 40px rgba(0, 0, 0, 0.06);
+}
+
+.dark {
+  color-scheme: dark;
+  --ios-bg: #000000;
+  --ios-surface: #1c1c1e;
+  --ios-surface-2: #2c2c2e;
+  --ios-surface-elevated: #2c2c2e;
+  --ios-glass: rgba(28, 28, 30, 0.78);
+  --ios-border: rgba(255, 255, 255, 0.11);
+  --ios-border-strong: rgba(255, 255, 255, 0.18);
+  --ios-label: #ffffff;
+  --ios-secondary: #aeaeb2;
+  --ios-tertiary: #8e8e93;
+  --ios-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --ios-shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+@layer base {
+  html {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter',
+      system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--ios-bg);
+    color: var(--ios-label);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--ios-bg);
+    color: var(--ios-label);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+}
+
+.font-mono-num {
+  font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Superfícies nativas iOS */
+.ios-card {
+  background-color: var(--ios-surface);
+  border: 1px solid var(--ios-border);
+  box-shadow: var(--ios-shadow);
+}
+
+.ios-subcard {
+  background-color: var(--ios-surface-2);
+  border: 1px solid var(--ios-border);
+}
+
+.ios-glass {
+  background-color: var(--ios-glass);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+.ios-input {
+  background-color: var(--ios-surface-2);
+  border: 1px solid var(--ios-border);
+  color: var(--ios-label);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.ios-input::placeholder {
+  color: var(--ios-tertiary);
+}
+
+.ios-input:focus {
+  outline: none;
+  border-color: #007aff;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
+}
+
+.dark .ios-input:focus {
+  border-color: #0a84ff;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.24);
+}
+
+.ios-divider {
+  border-color: var(--ios-border);
+}
+
+.text-ios-label {
+  color: var(--ios-label);
+}
+
+.text-ios-secondary {
+  color: var(--ios-secondary);
+}
+
+.text-ios-tertiary {
+  color: var(--ios-tertiary);
+}
+
+/* Safe areas iPhone (Dynamic Island, Notch e Home Indicator) */
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Respiro garantido abaixo da câmera / Dynamic Island no topo mobile */
+.safe-pt-header {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+}
+
+.safe-pt-page {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
+}
+
+.safe-top-floating {
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+}
+
+@media all and (display-mode: standalone) {
+  .safe-pt-header {
+    padding-top: max(calc(env(safe-area-inset-top, 0px) + 14px), 64px);
+  }
+
+  .safe-pt-page {
+    padding-top: max(calc(env(safe-area-inset-top, 0px) + 20px), 72px);
+  }
+
+  .safe-top-floating {
+    top: max(calc(env(safe-area-inset-top, 0px) + 14px), 62px);
+  }
+}
+
+.safe-pb {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
+}
+
+.safe-px {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.ios-scroll {
+  -webkit-overflow-scrolling: touch;
+}

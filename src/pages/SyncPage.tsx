@@ -113,6 +113,11 @@ export function SyncPage() {
           type: 'error',
           text: `API Caixa retornou erro: ${res.error ?? 'bloqueio temporário'}. Use o Upload de Excel ou Cadastro Rápido.`,
         });
+      } else if (res.status === 'source_outdated') {
+        setApiSyncFeedback({
+          type: 'error',
+          text: `A Caixa bloqueou a nuvem do Supabase e o espelho alternativo está atrasado no concurso #${res.remote_latest ?? '?'} (seu banco já tem #${res.latest_contest ?? '?'}). Rode "npm run sync" no PC ou use o Cadastro Rápido abaixo.`,
+        });
       } else if (res.status === 'up_to_date') {
         setApiSyncFeedback({
           type: 'info',

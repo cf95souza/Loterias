@@ -107,10 +107,12 @@ export async function fetchRecentDraws(
 }
 
 export interface CaixaSyncOutcome {
-  status: 'up_to_date' | 'synced' | 'error';
+  status: 'up_to_date' | 'synced' | 'source_outdated' | 'error';
+  provider?: 'caixa' | 'fallback';
   inserted?: number;
   updated?: number;
   latest_contest?: number;
+  remote_latest?: number;
   games_checked?: number;
   error?: string;
 }

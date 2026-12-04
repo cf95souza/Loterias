@@ -88,7 +88,7 @@ async function fetchJsonWithTimeout(
 async function fetchCaixaContest(
   lottery: LotteryType,
   contestNumber?: number
-): Promise<CaixaApiResponse> {
+): Promise<{ data: CaixaApiResponse; provider: 'caixa' | 'fallback' }> {
   const caixaUrl = contestNumber
     ? `${CAIXA_BASE_URL}/${lottery}/${contestNumber}`
     : `${CAIXA_BASE_URL}/${lottery}`;
@@ -103,7 +103,7 @@ async function fetchCaixaContest(
 
   const primary = await fetchJsonWithTimeout(caixaUrl, caixaHeaders);
   if (primary.ok && primary.data) {
-    return primary.data;
+    return { data: primary.data, provider: 'caixa' };
   }
 
   // Fallback automático quando o WAF da Caixa bloqueia IP de datacenter (HTTP 403)
@@ -115,7 +115,7 @@ async function fetchCaixaContest(
     Accept: 'application/json',
   });
   if (fallback.ok && fallback.data) {
-    return fallback.data;
+    return { data: fallback.data, provider: 'fallback' };
   }
 
   throw new Error(
@@ -237,17 +237,32 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
 
       const localLatest = latestRow?.contest_number ? Number(latestRow.contest_number) : 0;
-      const caixaLatest = await fetchCaixaContest(lottery);
+      const { data: caixaLatest, provider } = await fetchCaixaContest(lottery);
       const remoteLatest = Number(caixaLatest.numero ?? 0);
 
       if (!remoteLatest) {
         throw new Error('Não foi possível identificar o número do último concurso na Caixa.');
       }
 
-      if (localLatest >= remoteLatest) {
+      if (localLatest > remoteLatest) {
+        summary[lottery] = {
+          status: 'source_outdated',
+          provider,
+          latest_contest: localLatest,
+          remote_latest: remoteLatest,
+          inserted: 0,
+          updated: 0,
+          games_checked: 0,
+        };
+        continue;
+      }
+
+      if (localLatest === remoteLatest) {
         summary[lottery] = {
           status: 'up_to_date',
+          provider,
           latest_contest: localLatest,
+          remote_latest: remoteLatest,
           inserted: 0,
           updated: 0,
           games_checked: 0,
@@ -261,7 +276,7 @@ Deno.serve(async (req: Request) => {
       if (localLatest > 0 && remoteLatest - localLatest > 1) {
         const startMissing = Math.max(localLatest + 1, remoteLatest - MAX_BACKFILL_PER_RUN + 1);
         for (let c = startMissing; c < remoteLatest; c += 1) {
-          const pastPayload = await fetchCaixaContest(lottery, c);
+          const { data: pastPayload } = await fetchCaixaContest(lottery, c);
           drawsToUpsert.push(mapCaixaResponseToDraw(pastPayload));
         }
       }
